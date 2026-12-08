@@ -1,26 +1,30 @@
 Сырые счётчики в [[One-Hot и мешок слов (BoW)|мешке слов]] страдают от трёх системных искажений: доминирования частых общеязыковых слов *(предлогов и союзов)*, зависимости нормы вектора от длины документа и линейной переоценки многократных повторений одного слова. Взвешивание **TF-IDF** автоматически оценивает значимость термина по его локальной частоте в документе и глобальной редкости в корпусе.
 
-Пусть $\mathcal{D} = \{d_1, \dots, d_N\}$ - обучающий корпус из $N = |\mathcal{D}|$ документов, $V$ - словарь терминов, $f_{t, d} = \text{cnt}(t, d) \in \mathbb{Z}_{\ge 0}$ - число вхождений термина $t$ в $d$, а $|d| = \sum\limits_{t' \in V} f_{t', d}$ - длина документа в токенах. Здесь и далее через $\log$ обозначен натуральный логарифм.
+Пусть $\mathcal{D} = \{d_i\}_{i=1}^N$ - обучающий корпус из $N$ документов, $V$ - словарь терминов, $f_{t, d} = \text{cnt}(t, d) \in \mathbb{N}_{0}$ - число вхождений термина $t$ в $d$, а $|d| = \sum\limits_{t' \in V} f_{t', d}$ - длина документа в токенах.
 
 ==Опр.== **Частота термина** *(Term Frequency, TF)* - локальная неубывающая мера представленности термина $t$ в документе $d$, в классическом относительном виде равная:$$\text{tf}(t, d) = \frac{f_{t, d}}{\sum\limits_{t' \in V} f_{t', d}} = \frac{f_{t, d}}{|d|}$$
-==Опр.== **Документная частота** *(Document Frequency, DF)* - количество документов корпуса $\mathcal{D}$, содержащих термин $t$:$$\text{df}(t, \mathcal{D}) = \left|\{d \in \mathcal{D} \mid f_{t, d} > 0\}\right| = \sum\limits_{i=1}^{N} \mathbb{I}[f_{t, d_i} > 0]$$
-==Опр.== **Обратная документная частота** *(Inverse Document Frequency, IDF)* - глобальная мера редкости термина $t$ в корпусе $\mathcal{D}$:$$\text{idf}(t, \mathcal{D}) = \log \frac{N}{\text{df}(t, \mathcal{D})}$$*(выбор основания логарифма меняет все веса на общий положительный множитель, не влияющий на косинусное сходство и ранжирование)*.
+==Опр.== **Документная частота** *(Document Frequency, DF)* - количество документов корпуса $\mathcal{D}$, содержащих термин $t$:$$\text{df}(t, \mathcal{D}) = \left|\{d \in \mathcal{D} \mid f_{t, d} > 0\}\right| = \sum\limits_{i=1}^{N} \mathbb{1}_{f_{t, d_i} > 0}$$
+==Опр.== **Обратная документная частота** *(Inverse Document Frequency, IDF)* - глобальная мера редкости термина $t$ в корпусе $\mathcal{D}$:$$\text{idf}(t, \mathcal{D}) = \log \frac{N}{\text{df}(t, \mathcal{D})}$$
+- *(выбор основания логарифма меняет все веса на общий положительный множитель, не влияющий на косинусное сходство и ранжирование)*.
 
-==Опр.== **Взвешивание TF-IDF** *(Term Frequency - Inverse Document Frequency)* - векторное отображение документа $d$ в $\mathbb{R}_{\ge 0}^{|V|}$ с координатами:$$x_t(d) = \text{tfidf}(t, d, \mathcal{D}) = \text{tf}(t, d) \cdot \text{idf}(t, \mathcal{D})$$
-==Опр.== **$L_2$-нормировка вектора документа** - проекция ненулевого вектора $x(d)$ на единичную гиперсферу $\mathbb{S}^{|V|-1}$:$$\tilde{x}(d) = \frac{x(d)}{\|x(d)\|_2} = \frac{x(d)}{\sqrt{\sum\limits_{t \in V} x_t(d)^2}}$$
+
+==Опр.== **Взвешивание TF-IDF** - векторное отображение документа $d$ в $\mathbb{R}_{\ge 0}^{|V|}$ с координатами:$$x_t(d) = \text{tfidf}(t, d, \mathcal{D}) = \text{tf}(t, d) \cdot \text{idf}(t, \mathcal{D})$$
+==Опр.== **$L_2$-нормировка вектора документа** - проекция ненулевого вектора $x(d)$ на единичную гиперсферу:$$\tilde{x}(d) = \frac{x(d)}{\|x(d)\|_2} = \frac{x(d)}{\sqrt{\sum\limits_{t \in V} x_t(d)^2}}$$
 ![[NLP_IDF_and_L2.png]]
 
 ### Вариации компонент TF и IDF
 
 * **Вариации TF:**
   * *Сырая частота (`Raw Count`):* $\text{tf}(t, d) = f_{t, d}$ *(стандарт `scikit-learn`, т.к. последующая $L_2$-нормировка компенсирует длину)*.
-  * *Бинарная частота:* $\text{tf}(t, d) = \mathbb{I}[f_{t, d} > 0]$ *(для коротких текстов: заголовков, запросов)*.
-  * *Сублинейное масштабирование (`sublinear_tf=True`):* $\text{tf}_{\text{sub}}(t, d) = 1 + \log f_{t, d}$ при $f_{t, d} > 0$ и $0$ иначе *(либо $\log(1 + f_{t, d})$)*.
+  * *Бинарная частота:* $\text{tf}(t, d) = \mathbb{1}_{f_{t, d} > 0}$ *(для коротких текстов: заголовков, запросов)*.
+  * *Сублинейное масштабирование (`sublinear_tf=True`):* $\text{tf}_{\text{sub}}(t, d) = (1 + \log f_{t, d})\mathbb{1}_{f_{t, d} > 0}$
+  * *Альтернативное сублинейное масштабирование:* $\text{tf}_{\text{sub}}(t, d) = \log(1 + f_{t, d})$
   * *Двойная нормировка:* $\text{tf}_{\text{aug}}(t, d) = K + (1 - K) \cdot \frac{f_{t, d}}{\max\limits_{t' \in d} f_{t', d}}$, $K \in [0, 1]$ *(обычно $K = 0.5$)*.
+
 * **Вариации IDF:**
   * *Сглаженный IDF (`smooth_idf=True`):* $\text{idf}_{\text{smooth}}(t, \mathcal{D}) = \log \frac{N + 1}{\text{df}(t, \mathcal{D}) + 1} + 1$ *(добавляет фиктивный документ со всеми терминами, исключая деление на $0$, а $+1$ не даёт обнулиться терминам с $\text{df} = N$)*.
   * *Несглаженный IDF со сдвигом (`smooth_idf=False`):* $\text{idf}_{\text{shift}}(t, \mathcal{D}) = \log \frac{N}{\text{df}(t, \mathcal{D})} + 1$.
-  * *Вероятностный IDF:* $\text{idf}_{\text{prob}}(t, \mathcal{D}) = \log \frac{N - \text{df}(t, \mathcal{D})}{\text{df}(t, \mathcal{D})}$ *(log-odds; часто обрезают снизу нулём)*.
+  * *Вероятностный IDF:* $\text{idf}_{\text{prob}}(t, \mathcal{D}) = \log \frac{N - \text{df}(t, \mathcal{D})}{\text{df}(t, \mathcal{D})}$.
   * *Макс-нормированный IDF:* $\text{idf}_{\max}(t, \mathcal{D}) = \log \frac{\max\limits_{t' \in V} \text{df}(t', \mathcal{D})}{1 + \text{df}(t, \mathcal{D})}$.
 
 > [!EXAMPLE] Числовой расчёт на мини-корпусе из $N = 3$ документов
@@ -33,51 +37,27 @@
 > 2. **Взрыв весов на редком мусоре:** случайная опечатка или ID с $\text{df}(t) = 1$ получает максимальный IDF $\approx \log N$; необходимы пороги `min_df` и `max_df`.
 > 3. **Дрейф данных:** при смене тематики потока замороженный вектор $\text{idf}$ устаревает и требует пересчёта.
 
-### Алгоритм `TfidfVectorizer` *(CSR)*
-
-Вход: $\mathcal{D}_{\text{train}} = \{d_1, \dots, d_N\}$, пороги $\text{df}_{\min}, \text{df}_{\max}$, флаги `smooth_idf`, `sublinear_tf`, норма `norm` $\in \{L_2, L_1, \text{None}\}$.
-Выход: словарь $\text{vocab}$, вектор $\text{idf} \in \mathbb{R}^D$, разреженная матрица $X$ в формате CSR.
-
-**Этап 1 *(`fit` на $\mathcal{D}_{\text{train}}$)*:**
-1. Построить матрицу счётчиков $C \in \mathbb{Z}_{\ge 0}^{N \times D}$ *(в CSR)* и $\text{vocab}$ с фильтрацией $\text{df}_{\min} \le \text{df}(t) \le \text{df}_{\max}$.
-2. $\forall j = 0, \dots, D-1$ посчитать $\text{df}_j$ как число ненулевых элементов в $j$-м столбце $C$ и вычислить $\text{idf}_j \leftarrow \log\frac{N+1}{\text{df}_j+1} + 1$ *(или $\log\frac{N}{\text{df}_j} + 1$ при `smooth_idf = False`)*.
-3. Заморозить $\text{vocab}$ и $\text{idf}$.
-
-**Этап 2 *(`transform` для корпуса $\mathcal{D}$ длины $M$)*:**
-1. Закодировать $\mathcal{D}$ в CSR-матрицу сырых частот $C$ по $\text{vocab}$.
-2. При `sublinear_tf = True` заменить каждый ненулевой элемент $c \in C.\text{data}$ на $1 + \log c$.
-3. Умножить строки на $\text{idf}$: $X_{i, j} \leftarrow C_{i, j} \cdot \text{idf}_j$ *(т.е. $X = C \cdot \text{diag}(\text{idf})$)*.
-4. Применить строчную нормировку $X_{i, :} \leftarrow X_{i, :} / \|X_{i, :}\|_p$ для $\|X_{i, :}\|_p > 0$ и вернуть CSR-матрицу $X$.
-
 ### Информационно-теоретический смысл и границы сглаженного IDF
 
 Пусть документ $D$ выбирается равновероятно из корпуса $\mathcal{D}$ мощности $N \ge 1$, и $E_t = \{t \in D\}$ - событие присутствия термина $t$ в $D$. Тогда:
-1. При $\text{df}(t) > 0$ классический $\text{idf}(t, \mathcal{D})$ равен собственной информации события $E_t$ *(в натах)*: $\text{idf}(t, \mathcal{D}) = I(E_t) = -\log \mathbb{P}(E_t)$.
-2. Сглаженный $\text{idf}_{\text{smooth}}(t) = \log\frac{N + 1}{\text{df}(t) + 1} + 1$ строго убывает по $\text{df}(t) \in \{0, 1, \dots, N\}$ и удовлетворяет оценке:$$1 \le \text{idf}_{\text{smooth}}(t) \le \log(N + 1) + 1$$
-
+1. При $\text{df}(t) > 0$ классический $\text{idf}(t, \mathcal{D})$ равен собственной информации события $E_t$: $\text{idf}(t, \mathcal{D}) = I(E_t) = -\log P(E_t)$.
+2. Сглаженный $\text{idf}_{\text{smooth}}(t) = \log\frac{N + 1}{\text{df}(t) + 1} + 1$ строго убывает по $\text{df}(t) \in \overline{0,N}$ и удовлетворяет оценке:$$1 \le \text{idf}_{\text{smooth}}(t) \le \log(N + 1) + 1$$
 #### Доказательство
 
-1. **Связь с собственной информацией.** При равновероятном выборе документа из $\mathcal{D}$ эмпирическая вероятность равна $\mathbb{P}(E_t) = \frac{|\{d \in \mathcal{D} \mid t \in d\}|}{|\mathcal{D}|} = \frac{\text{df}(t, \mathcal{D})}{N}$, откуда по определению собственной информации Шеннона:$$I(E_t) = -\log \mathbb{P}(E_t) = -\log \frac{\text{df}(t, \mathcal{D})}{N} = \log \frac{N}{\text{df}(t, \mathcal{D})} = \text{idf}(t, \mathcal{D})$$
-2. **Монотонность и границы $\text{idf}_{\text{smooth}}$.** Для непрерывного продолжения $\psi(z) = \log(N + 1) - \log(z + 1) + 1$ на отрезке $[0, N]$ производная равна:$$\psi'(z) = -\frac{1}{z + 1} < 0 \qquad \forall z \in [0, N]$$Значит, $\psi$ строго убывает на $[0, N]$, принимая минимум в $z = N$ и максимум в $z = 0$:$$\min\limits_{z \in [0, N]} \psi(z) = \psi(N) = 1, \qquad \max\limits_{z \in [0, N]} \psi(z) = \psi(0) = \log(N + 1) + 1$$
+1. **Связь с собственной информацией.** При равновероятном выборе документа из $\mathcal{D}$ эмпирическая вероятность равна $P(E_t) = \frac{|\{d \in \mathcal{D} \mid t \in d\}|}{|\mathcal{D}|} = \frac{\text{df}(t, \mathcal{D})}{N}$, откуда по определению собственной информации Шеннона:$$I(E_t) = -\log P(E_t) = -\log \frac{\text{df}(t, \mathcal{D})}{N} = \log \frac{N}{\text{df}(t, \mathcal{D})} = \text{idf}(t, \mathcal{D})$$
+2. **Монотонность и границы $\text{idf}_{\text{smooth}}$.** Для непрерывного продолжения $\psi(z) = \log(N + 1) - \log(z + 1) + 1$ на отрезке $[0, N]$ производная равна:$$\psi'(z) = -\frac{1}{z + 1} < 0$$Значит, $\psi$ строго $\downarrow [0, N]$, принимая min в $z = N$ и max в $z = 0$:$$\min\limits_{z \in [0, N]} \psi(z) = \psi(N) = 1, \qquad \max\limits_{z \in [0, N]} \psi(z) = \psi(0) = \log(N + 1) + 1$$
 
-### Геометрия $L_2$-нормировки и эквивалентность сырого и относительного TF
+### Эквивалентность классического и относительного TF
 
-Пусть $u, v \in \mathbb{R}_{\ge 0}^{|V|} \setminus \{\mathbf{0}\}$ - ненулевые TF-IDF векторы, $\tilde{u} = u / \|u\|_2$, $\tilde{v} = v / \|v\|_2$. Тогда:
+Пусть $u, v \in \mathbb{R}_{\ge 0}^{|V|} \setminus \{\mathbf{0}\}$ - ненулевые TF-IDF векторы, $\tilde{u} = u(\|u\|_2)^{-1}$, $\tilde{v} = v(\|v\|_2)^{-1}$, тогда:
+
 1. Квадрат евклидова расстояния между $\tilde{u}$ и $\tilde{v}$ аффинно выражается через косинусное сходство:$$\|\tilde{u} - \tilde{v}\|_2^2 = 2\left(1 - \cos(u, v)\right)$$
-2. Для любого непустого документа $d$ *($|d| > 0$)* $L_2$-нормированный TF-IDF на сырых частотах $\text{tf}_{\text{raw}}(t, d) = f_{t, d}$ тождественно совпадает с $L_2$-нормированным TF-IDF на относительных частотах $\text{tf}_{\text{rel}}(t, d) = f_{t, d} / |d|$.
+2. Для $\forall$ $d \in \mathcal{D}$ *($|d| > 0$)* $L_2$-нормированный TF-IDF на сырых частотах $\text{tf}_{\text{raw}}(t, d) = f_{t, d}$ тождественно совпадает с $L_2$-нормированным TF-IDF на относительных частотах $\text{tf}_{\text{rel}}(t, d) = f_{t, d} / |d|$.
 
 #### Доказательство
 
-1. **Евклидово расстояние и косинусное сходство.** В силу $\|\tilde{u}\|_2 = \|\tilde{v}\|_2 = 1$:$$\|\tilde{u} - \tilde{v}\|_2^2 = \|\tilde{u}\|_2^2 - 2\langle \tilde{u}, \tilde{v} \rangle + \|\tilde{v}\|_2^2 = 2\left(1 - \frac{\langle u, v \rangle}{\|u\|_2 \|v\|_2}\right) = 2\left(1 - \cos(u, v)\right)$$Отсюда для фиксированного запроса $q$ : $\arg\min\limits_{d} \|\tilde{x}(q) - \tilde{x}(d)\|_2 = \arg\max\limits_{d} \cos(x(q), x(d)) = \arg\max\limits_{d} \langle \tilde{x}(q), \tilde{x}(d) \rangle$.
-2. **Инвариантность к делению на $|d|$.** По определению $x_{\text{rel}}(d) = \frac{1}{|d|} \cdot x_{\text{raw}}(d) = c \cdot x_{\text{raw}}(d)$ с $c = \frac{1}{|d|} > 0$. По положительной однородности нормы $\|c \cdot x\|_2 = c \cdot \|x\|_2$:$$\tilde{x}_{\text{rel}}(d) = \frac{c \cdot x_{\text{raw}}(d)}{\|c \cdot x_{\text{raw}}(d)\|_2} = \frac{c \cdot x_{\text{raw}}(d)}{c \cdot \|x_{\text{raw}}(d)\|_2} = \frac{x_{\text{raw}}(d)}{\|x_{\text{raw}}(d)\|_2} = \tilde{x}_{\text{raw}}(d)$$
-
-#### Асимптотика
-
-Для $N$ документов, $N_{\text{tok}}$ токенов, словаря $D = |V|$ и $\text{nnz}$ ненулевых элементов:
-1. **`fit`:** $O(N_{\text{tok}})$ в среднем по времени на подсчёт частот и $\text{df}$ + $O(D)$ на вектор $\text{idf}$; память $O(|V_{\text{raw}}|)$ на сырой словарь.
-2. **`transform`:** $O\left(N_{\text{tok}} + \sum\limits_{i=1}^{N} \text{nnz}_i \log \text{nnz}_i\right)$ по времени *(при сортировке индексов в строках)* и $\Theta(\text{nnz} + N + D)$ памяти в CSR.
-3. **Поиск по инвертированному индексу:** $O\left(\sum\limits_{t \in q} \text{df}(t) + K \log K\right)$ вместо наивного перебора $O(\text{nnz})$, где $K$ - число документов-кандидатов *(узкое место - частые слова запроса, ускоряемые через WAND / Block-Max WAND)*.
-
+1. **Евклидово расстояние и косинусное сходство.** В силу $\|\tilde{u}\|_2 = \|\tilde{v}\|_2 = 1$:$$\|\tilde{u} - \tilde{v}\|_2^2 = \|\tilde{u}\|_2^2 - 2\langle \tilde{u}, \tilde{v} \rangle + \|\tilde{v}\|_2^2 = 2\left(1 - \frac{\langle u, v \rangle}{\|u\|_2 \|v\|_2}\right) = 2\left(1 - \cos(u, v)\right)$$Отсюда для фиксированного запроса $q$ : $$\arg\min\limits_{d} \|\tilde{x}(q) - \tilde{x}(d)\|_2 = \arg\max\limits_{d} \cos(x(q), x(d)) = \arg\max\limits_{d} \langle \tilde{x}(q), \tilde{x}(d) \rangle$$
+2. **Инвариантность к делению на $|d|$.** По определению $x_{\text{rel}}(d) = \frac{1}{|d|} \cdot x_{\text{raw}}(d) = c \cdot x_{\text{raw}}(d)$ с $c = d|^{-1} > 0$. По положительной однородности нормы $\|c \cdot x\|_2 = c \cdot \|x\|_2$:$$\tilde{x}_{\text{rel}}(d) = \frac{c \cdot x_{\text{raw}}(d)}{\|c \cdot x_{\text{raw}}(d)\|_2} = \frac{c \cdot x_{\text{raw}}(d)}{c \cdot \|x_{\text{raw}}(d)\|_2} = \frac{x_{\text{raw}}(d)}{\|x_{\text{raw}}(d)\|_2} = \tilde{x}_{\text{raw}}(d)$$
 ### +ы & -ы TF-IDF
 
 > [!SUCCESS] Достоинства TF-IDF
