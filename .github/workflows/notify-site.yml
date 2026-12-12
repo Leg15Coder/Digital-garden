@@ -1,0 +1,28 @@
+name: Notify leg15-site on notes update
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - 'Полные конспекты курсов/**'
+  workflow_dispatch:
+
+jobs:
+  dispatch-site-sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger leg15-site sync
+        env:
+          SITE_DISPATCH_TOKEN: ${{ secrets.SITE_DISPATCH_TOKEN }}
+        run: |
+          if [ -z "$SITE_DISPATCH_TOKEN" ]; then
+            echo "SITE_DISPATCH_TOKEN is not set; leg15-site will sync on its scheduled workflow."
+            exit 0
+          fi
+          curl -fsSL -X POST \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer ${SITE_DISPATCH_TOKEN}" \
+            https://api.github.com/repos/Leg15Coder/leg15-site/dispatches \
+            -d '{"event_type":"notes-updated"}'
+          echo "Triggered repository_dispatch on Leg15Coder/leg15-site."
