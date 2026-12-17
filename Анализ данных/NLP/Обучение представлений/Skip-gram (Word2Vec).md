@@ -1,16 +1,16 @@
-Счётные методы вроде LSA/PPMI-SVD требуют хранения и переразложения матрицы размера $|V| \times |V|$, не допуская потокового дообучения. Модель **Word2Vec** *(Mikolov и др., 2013)* переводит [[Эмбеддинги в NLP|эмбеддинги]] в обучаемые параметры нейросети, проходящей скользящим окном по тексту в режиме SGD на CPU. Чтобы обойти вычислительное узкое место полного Softmax по всему словарю, применяют **Negative Sampling** или **Hierarchical Softmax**.
+Счётные методы вроде LSA/PPMI-SVD требуют хранения и переразложения матрицы размера $|V| \times |V|$, не допуская потокового дообучения. Модель **Word2Vec** переводит [[Эмбеддинги в NLP|эмбеддинги]] в обучаемые параметры нейросети, проходящей скользящим окном по тексту в режиме SGD на CPU. Чтобы обойти вычислительное узкое место полного Softmax по всему словарю, применяют **негативное сэмплирование** или **иерархический Softmax**.
 
 Пусть корпус задан последовательностью токенов $(w_1, \dots, w_T)$ над словарём $V$, $m \in \mathbb{N}$ - максимальный радиус контекстного окна. Каждому слову $w \in V$ сопоставлены два вектора размерности $d \ll |V|$: центральный *(входной)* $u_w \in \mathbb{R}^d$ *(строка $U \in \mathrm{Mat}_{|V| \times d}(\mathbb{R})$)* и контекстный *(выходной)* $v_w \in \mathbb{R}^d$ *(строка $V' \in \mathrm{Mat}_{|V| \times d}(\mathbb{R})$)*.
 
-==Опр.== **Skip-gram** - предсказательная модель статических эмбеддингов, которая для каждой позиции $t = \overline{1, T}$ по центральному слову $w_t$ независимо предсказывает каждое контекстное слово $w_{t+j}$ при $-m \le j \le m$, $j \neq 0$.
+==Опр.== **Skip-gram** - предсказательная модель статических эмбеддингов, которая для каждой позиции $t \in \overline{1, T}$ по центральному слову $w_t$ независимо предсказывает каждое контекстное слово $w_{t+j}$ при $-m \le j \le m$, $j \neq 0$.
 
 ==Опр.== **Базовая целевая функция Skip-gram *(Full Softmax)*** - минимизация среднего отрицательного логарифмического правдоподобия контекстных слов через [[Функции потерь|Softmax]]:$$\mathcal{J}_{\text{full}}(\theta) = -\frac{1}{T} \sum\limits_{t=1}^{T} \sum\limits_{\substack{-m \le j \le m \\ j \neq 0}} \log P(w_{t+j} \mid w_t; \, \theta), \qquad P(c \mid w; \, \theta) = \frac{\exp(v_c^\top u_w)}{\sum\limits_{w' \in V} \exp(v_{w'}^\top u_w)}$$где $\theta = (U, V')$.
 
-==Опр.== **Негативное сэмплирование** *(Negative Sampling, SGNS)* - замена классификации на $|V|$ классов серией из $(k + 1)$ задач бинарной классификации *(отличить истинную пару $(w, c)$ от $k$ шумовых пар $(w, n_i)$, $n_i \sim P_N$)*:$$J_{\text{SGNS}}(w, c) = -\log \sigma(v_c^\top u_w) - \sum\limits_{i=1}^{k} \mathbb{E}_{n_i \sim P_N}\log \sigma(-v_{n_i}^\top u_w)$$где $\sigma(z) = (1 + e^{-z})^{-1}$, а шумовое распределение выбирается сглаженным: $P_N(w) = \frac{f(w)^{3/4}}{\sum\limits_{w' \in V} f(w')^{3/4}}$.
+==Опр.== **Негативное сэмплирование** *(SGNS)* - замена классификации на $|V|$ классов серией из $(k + 1)$ задач бинарной классификации *(отличить истинную пару $(w, c)$ от $k$ шумовых пар $(w, n_i)$, $n_i \sim P_N$)*:$$J_{\text{SGNS}}(w, c) = -\log \sigma(v_c^\top u_w) - \sum\limits_{i=1}^{k} \mathbb{E}_{n_i \sim P_N}\log \sigma(-v_{n_i}^\top u_w)$$где шумовое распределение выбирается сглаженным: $P_N(w) = \frac{f(w)^{3/4}}{\sum\limits_{w' \in V} f(w')^{3/4}}$.
 
-==Опр.== **Иерархический Softmax** *(Hierarchical Softmax)* - представление словаря $V$ листьями бинарного дерева Хаффмана, где внутренним узлам $n$ сопоставлены параметры $v'_n \in \mathbb{R}^d$, а вероятность слова $c$ вдоль пути $p(c) = (n_1, \dots, n_{L(c)})$ от корня до листа задаётся произведением:$$P(c \mid w) = \prod\limits_{r=1}^{L(c) - 1} \sigma\left(\llbracket n_{r+1} = \text{left}(n_r) \rrbracket \cdot (v'_{n_r})^\top u_w\right)$$где $\llbracket \cdot \rrbracket \in \{+1, -1\}$ задаёт выбор левого или правого потомка.
+==Опр.== **Иерархический Softmax** - представление словаря $V$ листьями бинарного дерева Хаффмана, где внутренним узлам $n$ сопоставлены параметры $v'_n \in \mathbb{R}^d$, а вероятность слова $c$ вдоль пути $p(c) = (n_1, \dots, n_{L(c)})$ от корня до листа задаётся произведением:$$P(c \mid w) = \prod\limits_{r=1}^{L(c) - 1} \sigma\left([\![ n_{r+1} = \text{left}(n_r) ]\!] \cdot (v'_{n_r})^\top u_w\right)$$где $[\![ \cdot ]\!] \in \{\pm1\}$ задаёт выбор левого или правого потомка.
 
-==Опр.== **Субсэмплинг частых слов** *(Subsampling of Frequent Words)* - стохастический отсев каждого вхождения слова $w$ с относительной частотой $f(w)$ до формирования окон с вероятностью:$$P_{\text{drop}}(w) = \max\left(0, \, 1 - \sqrt{\frac{t_{\text{sub}}}{f(w)}}\right), \qquad t_{\text{sub}} \approx 10^{-5}$$
+==Опр.== **Субсэмплинг частых слов** - стохастический отсев каждого вхождения слова $w$ с относительной частотой $f(w)$ до формирования окон с вероятностью:$$P_{\text{drop}}(w) = \max\left(0, \, 1 - \sqrt{\frac{t_{\text{sub}}}{f(w)}}\right), \qquad t_{\text{sub}} \approx 10^{-5}$$
 ```mermaid
 flowchart LR
     W["Центральное слово w_t"] -- "lookup U" --> U["u_w в R^d"]
@@ -22,7 +22,7 @@ flowchart LR
 
 1. **Разделение $U$ и $V'$:** при единой матрице пара одинаковых слов давала бы $u_w^\top u_w = \|u_w\|_2^2 \ge 0$, хотя в языке слово редко стоит рядом с самим собой. Две матрицы снимают этот конфликт *(после обучения берут $U$ или $\frac{1}{2}(U + V')$)*.
 2. **Степень $3/4$ в $P_N(w) \propto f(w)^{3/4}$:** сглаживает доминирование стоп-слов *($\alpha = 1$)* и слишком сильный отталкивающий градиент на редких словах *($\alpha = 0$)*.
-3. **Динамическое окно:** выбор радиуса $r \sim \text{Uniform}\{1, \dots, m\}$ даёт ближним словам вес $\frac{m - \Delta + 1}{m}$.
+3. **Динамическое окно:** выбор радиуса $r \sim \text{U}_\overline{1, m}$ даёт ближним словам вес $\frac{m - \Delta + 1}{m}$.
 4. **Субсэмплинг частых слов:** ускоряет обучение и эффективно расширяет содержательное окно, удаляя служебные слова между смысловыми соседями.
 
 > [!INFO] Механика притяжения и отталкивания
@@ -36,24 +36,33 @@ flowchart LR
 ### Алгоритм Skip-gram с Negative Sampling *(SGNS, SGD)*
 
 Вход: корпус $w_1, \dots, w_T$, словарь $V$, размерность $d$, окно $m$, число негативов $k$, порог $t_{\text{sub}}$, шаг $\eta_s$, число эпох $E$.
+
 Выход: матрица $U \in \mathrm{Mat}_{|V| \times d}(\mathbb{R})$ *(или $\frac{1}{2}(U + V')$)*.
 
-1. Инициализировать $U \sim \mathcal{U}(-0.5/d, 0.5/d)$, $V' \leftarrow \mathbf{0}$; по частотам $f(w)$ построить таблицу сэмплирования $P_N(w) \propto f(w)^{3/4}$ *(например, Alias Method за $O(1)$)*.
+1. Инициализировать: 
+	1. $U \sim {U}_{(-0.5/d, 0.5/d)}$
+	2. $V' \leftarrow \mathbf{0}$
+	3. По частотам $f(w)$ построить таблицу сэмплирования $P_N(w) \propto f(w)^{3/4}$.
 2. Для $e = 1, \dots, E$ и $\forall t = 1, \dots, T$:
-   * Если $w_t \notin V$ или $\xi \sim \mathcal{U}(0, 1) < P_{\text{drop}}(w_t)$, пропустить $w_t$.
-   * Сэмплировать радиус $r \sim \text{Uniform}\{1, \dots, m\}$.
-   * $\forall j \in \{-r, \dots, r\} \setminus \{0\}$ при $1 \le t + j \le T$ и $c = w_{t+j} \in V$:
-     * Сэмплировать $n_1, \dots, n_k \stackrel{\text{i.i.d.}}{\sim} P_N$.
-     * Позитивная пара: $g_+ \leftarrow \sigma(v_c^\top u_w) - 1$, $\Delta u \leftarrow g_+ \cdot v_c$, $v_c \leftarrow v_c - \eta g_+ u_w$.
-     * $\forall i = 1, \dots, k$ : $g_i \leftarrow \sigma(v_{n_i}^\top u_w)$, $\Delta u \leftarrow \Delta u + g_i \cdot v_{n_i}$, $v_{n_i} \leftarrow v_{n_i} - \eta g_i u_w$.
-     * Обновить $u_w \leftarrow u_w - \eta \Delta u$.
-3. Вернуть $U$ *(или $\frac{1}{2}(U + V')$)*.
+	1. Если $w_t \notin V$ или $\xi \sim \mathcal{U}(0, 1) < P_{\text{drop}}(w_t)$, пропустить $w_t$
+	2. Сэмплировать радиус $r \sim \text{U}_\overline{1, m}$
+	3. $\forall j \in \overline{-r, r} \setminus \{0\}$ при $1 \le t + j \le T$ и $c = w_{t+j} \in V$:
+		1. Сэмплировать $n_1, \dots, n_k \stackrel{\text{i.i.d.}}{\sim} P_N$
+		2. Позитивная пара: 
+			- $g_+ \leftarrow \sigma(v_c^\top u_w) - 1$
+			- $\Delta u \leftarrow g_+ \cdot v_c$
+			- $v_c \leftarrow v_c - \eta g_+ u_w$
+		3. $\forall i \in \overline{1, k}$ : 
+			- $g_i \leftarrow \sigma(v_{n_i}^\top u_w)$
+			- $\Delta u \leftarrow \Delta u + g_i \cdot v_{n_i}$
+			- $v_{n_i} \leftarrow v_{n_i} - \eta g_i u_w$
+		4. Обновить $u_w \leftarrow u_w - \eta \Delta u$
+3. Вернуть $U$ *(или $\frac{1}{2}(U + V')$)*
 
 ### Градиенты Skip-gram для Full Softmax и Negative Sampling
 
 1. Для $J_{\text{full}}(w, c) = -\log P(c \mid w)$:$$\nabla_{u_w} J_{\text{full}} = \mathbb{E}_{w' \sim P(\cdot \mid w)}v_{w'} - v_c, \qquad \nabla_{v_{w'}} J_{\text{full}} = \left(P(w' \mid w) - \mathbb{I}[w' = c]\right) u_w$$
-2. Для $J_{\text{SGNS}}(w, c) = -\log \sigma(v_c^\top u_w) - \sum\limits_{i=1}^{k} \log \sigma(-v_{n_i}^\top u_w)$:$$\nabla_{u_w} J_{\text{SGNS}} = \left(\sigma(v_c^\top u_w) - 1\right) v_c + \sum\limits_{i=1}^{k} \sigma(v_{n_i}^\top u_w) v_{n_i}$$
-$$\nabla_{v_c} J_{\text{SGNS}} = \left(\sigma(v_c^\top u_w) - 1\right) u_w, \qquad \nabla_{v_{n_i}} J_{\text{SGNS}} = \sigma(v_{n_i}^\top u_w) u_w$$
+2. Для $J_{\text{SGNS}}(w, c) = -\log \sigma(v_c^\top u_w) - \sum\limits_{i=1}^{k} \log \sigma(-v_{n_i}^\top u_w)$:$$\nabla_{u_w} J_{\text{SGNS}} = \left(\sigma(v_c^\top u_w) - 1\right) v_c + \sum\limits_{i=1}^{k} \sigma(v_{n_i}^\top u_w) v_{n_i}$$$$\nabla_{v_c} J_{\text{SGNS}} = \left(\sigma(v_c^\top u_w) - 1\right) u_w, \qquad \nabla_{v_{n_i}} J_{\text{SGNS}} = \sigma(v_{n_i}^\top u_w) u_w$$
 
 #### Доказательство
 
@@ -74,21 +83,15 @@ $$\nabla_{v_{w'}} J_{\text{full}} = -\mathbb{I}[w' = c] u_w + P(w' \mid w) u_w =
 > [!IMPORTANT] Смысл теоремы Леви и Голдберга
 > Нейросетевой SGNS решает ту же задачу факторизации сдвинутой матрицы PMI, что и счётные матричные методы, но выполняет её онлайн через SGD без хранения плотной матрицы $|V| \times |V|$ в памяти.
 
-#### Асимптотика
-
-Для корпуса длины $T$, словаря $|V|$, размерности $d$, окна $m$, $k$ негативов и $E$ эпох:
-1. **Память:** $\Theta(|V| \cdot d)$ на матрицы $U, V'$ и $\Theta(|V|)$ на таблицу $P_N$ *(не зависит от $T$)*.
-2. **Время на пару $(w, c)$ и за $E$ эпох:** Full Softmax - $O(|V| \cdot d)$ на пару *($O(E T m |V| d)$)*; Hierarchical Softmax - $O(d \log |V|)$ на пару *($O(E T m d \log |V|)$)*; SGNS - $O(k \cdot d)$ на пару *($O(E T m k d)$, не зависит от $|V|$ и легко распараллеливается через асинхронный SGD Hogwild)*.
-
 ### Сравнение вариантов обучения Skip-gram
 
-| Вариант | Сложность на пару $(w, c)$ | Память | Поведение на редких словах | Поведение на частых словах | Статус |
-| :---: | :---: | :---: | :---: | :---: | :---: |
-| Full Softmax | $O(\vert V \vert \cdot d)$ | $\Theta(\vert V \vert \cdot d)$ | Точный градиент | Точный градиент | Только малые словари |
-| Hierarchical Softmax | $O(d \log \vert V \vert)$ | $\Theta(\vert V \vert \cdot d)$ | Хорошо *(длинный путь)* | Быстро *(короткий путь Хаффмана)* | Нишевый вариант |
-| Negative Sampling *(SGNS)* | $O(k \cdot d)$ | $\Theta(\vert V \vert \cdot d)$ | Хорошо при $k \in [5, 20]$ | Очень быстро *(с subsampling)* | Стандарт Word2Vec |
+|         Вариант          | Сложность на пару $(w, c)$ |             Память              | Поведение на редких словах | Поведение на частых словах |        Статус        |
+| :----------------------: | :------------------------: | :-----------------------------: | :------------------------: | :------------------------: | :------------------: |
+|       Full Softmax       | $O(\vert V \vert \cdot d)$ | $\Theta(\vert V \vert \cdot d)$ |      Точный градиент       |      Точный градиент       | Только малые словари |
+|  Иерархический Softmax   | $O(d \log \vert V \vert)$  | $\Theta(\vert V \vert \cdot d)$ |           Хорошо           |           Быстро           |   Нишевый вариант    |
+| Негативное сэмплирование |       $O(k \cdot d)$       | $\Theta(\vert V \vert \cdot d)$ | Хорошо при $k \in [5, 20]$ |        Очень быстро        |  Стандарт Word2Vec   |
 
-### +ы & -ы Skip-gram *(SGNS)*
+### +ы & -ы Skip-gram
 
 > [!SUCCESS] Преимущества
 > * Обучается на корпусах в миллиарды токенов на CPU за счёт памяти $\Theta(|V| \cdot d)$, независимой от $T$.
