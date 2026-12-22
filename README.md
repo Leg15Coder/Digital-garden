@@ -49,7 +49,7 @@
 ### 1. Клонирование репозитория
 
 ```bash
-git clone https://github.com/Leg15Coder/Digital-garden.git
+git clone --depth 1 https://github.com/Leg15Coder/Digital-garden.git
 cd Digital-garden
 ```
 
@@ -71,7 +71,7 @@ cd Digital-garden
 ### 4. Обновление локальной копии
 
 ```bash
-git pull origin master
+git pull --depth 1 origin master
 ```
 
 ---
