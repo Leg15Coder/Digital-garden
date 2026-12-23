@@ -16,6 +16,7 @@ copilot/
 /.claudian/
 .agents/
 .gemini/
+.antigravityignore
 AGENTS.md
 CLAUDE.md
 GEMINI.md
