@@ -53,25 +53,16 @@ flowchart LR
 	2. $V' \leftarrow \mathbf{0}$
 	3. По частотам $f(w)$ построить таблицу сэмплирования из $P_N(w) \propto f(w)^{3/4}$.
 2. Для $e \in \overline{1, E}$ и $\forall t \in \overline{1, T}$:
-	1. Пропустить $w_t$, если $w_t \notin V$ или $\xi \sim {U}_{(0, 1)} < P_{\text{drop}}(w_t)$.
-	2. Сэмплировать $r \sim \text{U}_\overline{1, m}$, собрать список $C_t = [w_{t+j} \mid -r \le j \le r, \, j \neq 0, \, 1 \le t+j \le T, \, w_{t+j} \in V]$; если $L_t = |C_t| = 0$, перейти далее.
-   * Вычислить $h \leftarrow \frac{1}{L_t} \sum\limits_{c \in C_t} u_c$ и сэмплировать $n_1, \dots, n_k \stackrel{\text{i.i.d.}}{\sim} P_N$.
-   * Позитивная пара: $g_+ \leftarrow \sigma(v_{w_t}^\top h) - 1$, $\Delta h \leftarrow g_+ \cdot v_{w_t}$, $v_{w_t} \leftarrow v_{w_t} - \eta g_+ h$.
-   * $\forall i = 1, \dots, k$ : $g_i \leftarrow \sigma(v_{n_i}^\top h)$, $\Delta h \leftarrow \Delta h + g_i \cdot v_{n_i}$, $v_{n_i} \leftarrow v_{n_i} - \eta g_i h$.
-   * Обновить контекстные векторы: $\forall c \in C_t \ : \ u_c \leftarrow u_c - \frac{\eta}{L_t} \Delta h$.
-3. Вернуть $U$ *(или $\frac{1}{2}(U + V')$)*.
-
-### Градиенты CBOW для Full Softmax и Negative Sampling
-
-Пусть $h_t = \frac{1}{L_t}\sum\limits_{c \in C_t} u_c$ *($L_t \ge 1$)*, а $c \in C_t$ входит в мультимножество $C_t$ с кратностью $\mu(c) \ge 1$. Тогда:
-1. Для $J_{\text{full}}(w_t, C_t) = -\log P(w_t \mid C_t)$:$$\nabla_{v_{w'}} J_{\text{full}} = \left(P(w' \mid C_t) - \mathbb{I}[w' = w_t]\right) h_t, \qquad \nabla_{h_t} J_{\text{full}} = \mathbb{E}_{w' \sim P(\cdot \mid C_t)}v_{w'} - v_{w_t}, \qquad \nabla_{u_c} J_{\text{full}} = \frac{\mu(c)}{L_t} \nabla_{h_t} J_{\text{full}}$$
-2. Для $J_{\text{NS}}(w_t, C_t) = -\log \sigma(v_{w_t}^\top h_t) - \sum\limits_{i=1}^{k} \log \sigma(-v_{n_i}^\top h_t)$:$$\nabla_{v_{w_t}} J_{\text{NS}} = \left(\sigma(v_{w_t}^\top h_t) - 1\right) h_t, \qquad \nabla_{v_{n_i}} J_{\text{NS}} = \sigma(v_{n_i}^\top h_t) h_t$$
-$$\nabla_{h_t} J_{\text{NS}} = \left(\sigma(v_{w_t}^\top h_t) - 1\right) v_{w_t} + \sum\limits_{i=1}^{k} \sigma(v_{n_i}^\top h_t) v_{n_i}, \qquad \nabla_{u_c} J_{\text{NS}} = \frac{\mu(c)}{L_t} \nabla_{h_t} J_{\text{NS}}$$
-
-#### Доказательство
-
-1. **Дифференцирование по $v_{w'}$, $v_{n_i}$ и $h_t$.** Повторяя выкладки для Softmax и сигмоиды с заменой $u_w \mapsto h_t$, $c \mapsto w_t$ *(из $J_{\text{full}} = -v_{w_t}^\top h_t + \log \sum\limits_{w' \in V} \exp(v_{w'}^\top h_t)$ и тождеств для $\sigma$)*, получаем выражения для $\nabla_{v_{w'}} J$, $\nabla_{v_{n_i}} J$ и $\nabla_{h_t} J$.
-2. **Перенос градиента на $u_c$.** Из $h_t = \frac{1}{L_t}\sum\limits_{w \in V} \mu(w) u_w$ матрица Якоби равна $\frac{\partial h_t}{\partial u_c} = \frac{\mu(c)}{L_t} E_d$. По цепному правилу $\forall$ дифференцируемой $J(h_t)$:$$\nabla_{u_c} J = \left(\frac{\partial h_t}{\partial u_c}\right)^\top \nabla_{h_t} J = \frac{\mu(c)}{L_t} \nabla_{h_t} J$$
+	1. Пропустить $w_t$, если $w_t \notin V$ или $\xi \sim {U}_{(0, 1)} < P_{\text{drop}}(w_t)$
+	2. Сэмплировать $r \sim \text{U}_\overline{1, m}$, собрать список $C_t = [w_{t+j} \mid -r \le j \le r, \, j \neq 0, \, 1 \le t+j \le T, \, w_{t+j} \in V]$; если $L_t = |C_t| = 0$, перейти далее
+	3. Вычислить $h \leftarrow \frac{1}{L_t} \sum\limits_{c \in C_t} u_c$ и сэмплировать $n_1, \dots, n_k \stackrel{\text{НОРСВ}}{\sim} P_N$
+	4. Позитивная пара: $g_+ \leftarrow \sigma(v_{w_t}^\top h) - 1$, $\Delta h \leftarrow g_+ \cdot v_{w_t}$, $v_{w_t} \leftarrow v_{w_t} - \eta g_+ h$
+	5. $\forall i \in \overline{1,k}$ : 
+		1. $g_i \leftarrow \sigma(v_{n_i}^\top h)$
+		2. $\Delta h \leftarrow \Delta h + g_i \cdot v_{n_i}$
+		3. $v_{n_i} \leftarrow v_{n_i} - \eta g_i h$
+	6. Обновить контекстные векторы: $\forall c \in C_t \ : \ u_c \leftarrow u_c - \frac{\eta}{L_t} \Delta h$
+3. Вернуть $U$ *(или $\frac{1}{2}(U + V')$)*
 
 ### Мажорирование потерь CBOW средней парной потерей предсказания
 
@@ -80,25 +71,19 @@ $$\nabla_{h_t} J_{\text{NS}} = \left(\sigma(v_{w_t}^\top h_t) - 1\right) v_{w_t}
 #### Доказательство
 
 1. **Выпуклость Log-Sum-Exp по $z \in \mathbb{R}^d$.** Для $f(z) = \log \sum\limits_{w' \in V}\exp(v_{w'}^\top z)$ и распределения $p_{w'}(z) = \frac{\exp(v_{w'}^\top z)}{\sum\limits_{x \in V}\exp(v_x^\top z)}$ имеем $\nabla f(z) = \sum\limits_{w' \in V} p_{w'}(z) v_{w'} = \mathbb{E}_{w' \sim p(z)} v_{w'}$, а гессиан равен ковариационной матрице $\nabla^2 f(z) = \mathrm{cov}_{w' \sim p(z)}(v_{w'})$. Т.к. $\forall a \in \mathbb{R}^d \ : \ a^\top \nabla^2 f(z) a = \mathrm{Var}_{w' \sim p(z)}(a^\top v_{w'}) \ge 0$, то $\nabla^2 f(z) \succeq 0 \implies f$ выпукла на $\mathbb{R}^d$.
-2. **Неравенство Йенсена.** Поскольку $h_t = \frac{1}{L_t}\sum\limits_{c \in C_t} u_c$ - выпуклая комбинация векторов $\{u_c\}_{c \in C_t}$:$$f(h_t) \le \frac{1}{L_t}\sum\limits_{c \in C_t} f(u_c)$$
+2. **Неравенство Йенсена.** Поскольку $h_t = \frac{1}{L_t}\sum\limits_{c \in C_t} u_c$ - выпуклая комбинация $\{u_c\}_{c \in C_t}$:$$f(h_t) \le \frac{1}{L_t}\sum\limits_{c \in C_t} f(u_c)$$
 3. **Переход к потерям и вероятностям.** Вычитая $v_{w_t}^\top h_t = \frac{1}{L_t}\sum\limits_{c \in C_t} v_{w_t}^\top u_c$, получаем:$$J_{\text{full}}(w_t, C_t) = -v_{w_t}^\top h_t + f(h_t) \le \frac{1}{L_t}\sum\limits_{c \in C_t} \left(-v_{w_t}^\top u_c + f(u_c)\right) = \frac{1}{L_t}\sum\limits_{c \in C_t} J_{\text{pair}}(w_t \mid c)$$Умножая на $-1$ и потенцируя по возрастающей экспоненте, получаем оценку снизу на $P_{\text{CBOW}}(w_t \mid C_t)$.
-
-#### Асимптотика
-
-Для корпуса длины $T$, словаря $|V|$, размерности $d$, окна $m$ *($L_t \le 2m$)*, $k$ негативов и $E$ эпох:
-1. **Память:** $\Theta(|V| \cdot d)$ на $U, V'$ и $P_N$ + $O(d)$ буфер $h_t$.
-2. **Время на позицию $t$ и на корпус:** сборка и разброс по окну $O(m \cdot d)$, итого Full Softmax - $O(|V| \cdot d)$ *($O(E T |V| d)$)*, Hierarchical Softmax - $O((m + \log |V|) d)$, **CBOW-NS** - $O((m + k) d)$ на токен *($O(E T (m + k) d)$ против $O(E T m k d)$ в SGNS, что при $m = 5, k = 10$ быстрее примерно в $5$ раз)*.
 
 ### Сопоставление CBOW и Skip-gram *(Negative Sampling)*
 
-| Характеристика | CBOW *(CBOW-NS)* | Skip-gram *(SGNS)* |
-| :---: | :---: | :---: |
-| Направление предсказания | Контекст $C_t \to$ центр $w_t$ | Центр $w_t \to$ контекст $C_t$ |
-| Обновлений на позицию $t$ | $1$ | $L_t \le 2m$ |
-| Сложность на токен $w_t$ | $O((m + k) \cdot d)$ | $O(m \cdot k \cdot d)$ |
-| Память | $\Theta(\vert V \vert \cdot d)$ | $\Theta(\vert V \vert \cdot d)$ |
-| Качество на частых словах | Высокое *(сглаженный сигнал)* | Хорошее |
-| Качество на редких словах | Ниже *(ослаблен в $1/L_t$)* | Выше *(до $2m$ обновлений)* |
+|      Характеристика       |        CBOW *(CBOW-NS)*         |       Skip-gram *(SGNS)*        |
+| :-----------------------: | :-----------------------------: | :-----------------------------: |
+| Направление предсказания  | Контекст $C_t \to$ центр $w_t$  | Центр $w_t \to$ контекст $C_t$  |
+| Обновлений на позицию $t$ |               $1$               |          $L_t \le 2m$           |
+| Сложность на токен $w_t$  |      $O((m + k) \cdot d)$       |     $O(m \cdot k \cdot d)$      |
+|          Память           | $\Theta(\vert V \vert \cdot d)$ | $\Theta(\vert V \vert \cdot d)$ |
+| Качество на частых словах |             Высокое             |             Хорошее             |
+| Качество на редких словах |              Ниже               |              Выше               |
 
 ### +ы & -ы CBOW
 

@@ -47,7 +47,7 @@ flowchart LR
 	1. Если $w_t \notin V$ или $\xi \sim \mathcal{U}(0, 1) < P_{\text{drop}}(w_t)$, пропустить $w_t$
 	2. Сэмплировать радиус $r \sim \text{U}_\overline{1, m}$
 	3. $\forall j \in \overline{-r, r} \setminus \{0\}$ при $1 \le t + j \le T$ и $c = w_{t+j} \in V$:
-		1. Сэмплировать $n_1, \dots, n_k \stackrel{\text{i.i.d.}}{\sim} P_N$
+		1. Сэмплировать $n_1, \dots, n_k \stackrel{\text{НОРСВ}}{\sim} P_N$
 		2. Позитивная пара: 
 			- $g_+ \leftarrow \sigma(v_c^\top u_w) - 1$
 			- $\Delta u \leftarrow g_+ \cdot v_c$
@@ -73,7 +73,6 @@ $$\nabla_{v_{w'}} J_{\text{full}} = -\mathbb{I}[w' = c] u_w + P(w' \mid w) u_w =
 ### Т. Леви и Голдберга *(неявная факторизация сдвинутой матрицы PMI моделью SGNS)*
 
 Пусть $\#(w, c)$ - число наблюдений пары $(w, c)$ в корпусе, $\#(w) = \sum\limits_{c' \in V} \#(w, c')$, $\#(c) = \sum\limits_{w' \in V} \#(w', c)$, $|D| = \sum\limits_{w', c' \in V} \#(w', c')$, шум $P_N(c) > 0$ на $V$, и матрица $M_{wc} = u_w^\top v_c$ не ограничена по рангу *(достаточно большое $d$)*. Тогда глобальный максимум целевой функции SGNS достигается $\iff \forall (w, c)$ с $\#(w, c) > 0$:$$u_w^\top v_c = \log \frac{\#(w, c)}{\#(w) \cdot P_N(c)} - \log k$$В частности, при униграммном шуме $P_N(c) = \frac{\#(c)}{|D|}$ SGNS факторизует сдвинутую матрицу PMI:$$u_w^\top v_c = \text{PMI}(w, c) - \log k$$
-
 #### Доказательство
 
 1. **Сепарабельность глобального функционала.** Суммарный функционал SGNS по всему корпусу равен:$$\mathcal{L} = \sum\limits_{w \in V} \sum\limits_{c \in V} \#(w, c) \left(\log \sigma(u_w^\top v_c) + k \cdot \mathbb{E}_{c_N \sim P_N}\log \sigma(-u_w^\top v_{c_N})\right)$$Суммируя первое слагаемое во второй части по $c$ и переобозначая индекс $c_N \to c$:$$\mathcal{L} = \sum\limits_{w \in V} \sum\limits_{c \in V} \ell_{wc}(u_w^\top v_c), \qquad \ell_{wc}(x) = \#(w, c) \log \sigma(x) + k \cdot \#(w) P_N(c) \log \sigma(-x)$$
