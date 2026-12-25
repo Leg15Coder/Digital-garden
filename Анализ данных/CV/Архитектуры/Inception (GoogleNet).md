@@ -17,7 +17,7 @@
 - ветвь 4 (пулинг $3 \times 3$ и проекция на $c_{\text{pool}}$ каналов):$$Y^{(4)} = \mathrm{Conv}_{1 \times 1}^{(c_{\text{pool}})}\big(\mathrm{MaxPool}_{3 \times 3, s=1, p=1}(X)\big)$$
 Итоговое число каналов равно $C_{\text{out}} = c_1 + c_3 + c_5 + c_{\text{pool}}$.
 
-![[CV_Inception_module.png]]
+![[CV_Inception_module.png|540]]
 
 ```mermaid
 flowchart TB
@@ -38,7 +38,7 @@ flowchart TB
 - **голова:** `GAP` ($7 \times 7 \to 1 \times 1$), `Dropout` ($p = 0.4$) и линейный слой $1024 \to 1000$;
 - **вспомогательные классификаторы (только при обучении):** боковые головы после `4a` и `4d` с суммарной потерей $\mathcal{L}_{\text{total}} = \mathcal{L}_{\text{main}} + 0.3 \mathcal{L}_{\text{aux1}} + 0.3 \mathcal{L}_{\text{aux2}}$.
 
-![[CV_GoogLeNet_architecture.png]]
+![[CV_GoogLeNet_architecture.png|195]]
 
 ```mermaid
 flowchart LR

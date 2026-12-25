@@ -14,7 +14,7 @@
 
 ==Опр.== **`VGG`** (`VGG-11`, `VGG-13`, `VGG-16`, `VGG-19`) - композиция пяти блоков `VGG` с ширинами $(64, 128, 256, 512, 512)$ и полносвязной головы $25\,088 \to 4096 \to 4096 \to 1000$ с `Dropout` ($p = 0.5$); слой `LRN` удалён.
 
-![[CV_VGG16_architecture.png]]
+![[CV_VGG16_architecture.png|500]]
 
 ```mermaid
 flowchart LR

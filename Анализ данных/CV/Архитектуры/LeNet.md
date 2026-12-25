@@ -20,7 +20,7 @@
 - **`F6`:** полносвязный слой $120 \to 84$ с активацией $\phi$;
 - **выход `RBF`:** квадрат евклидова расстояния до $10$ фиксированных бинарных прототипов $w_k \in \{-1, +1\}^{84}$:$$y_k = \|z - w_k\|_2^2, \qquad k \in \overline{0, 9}$$
 
-![[CV_LeNet5_architecture.png]]
+![[CV_LeNet5_architecture.png|560]]
 
 ```mermaid
 flowchart LR

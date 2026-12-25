@@ -14,7 +14,7 @@
 - **`BasicBlock` (глубины $18$, $34$):** две свёртки $3 \times 3$ ширины $C$:$$\mathcal{F}_{\text{basic}}(x) = \mathrm{BN}\Big(\mathrm{Conv}_{3 \times 3}^{(C)}\big(\mathrm{ReLU}(\mathrm{BN}(\mathrm{Conv}_{3 \times 3}^{(C)}(x)))\big)\Big)$$
 - **`Bottleneck` (глубины $50$, $101$, $152$):** цепочка $1 \times 1 \to 3 \times 3 \to 1 \times 1$ со сжатием $4 C \to C \to C \to 4 C$:$$\mathcal{F}_{\text{bot}}(x) = \mathrm{BN}\Big(\mathrm{Conv}_{1 \times 1}^{(4C)}\big(\mathrm{ReLU}(\mathrm{BN}(\mathrm{Conv}_{3 \times 3}^{(C)}(\mathrm{ReLU}(\mathrm{BN}(\mathrm{Conv}_{1 \times 1}^{(C)}(x))))))\big)\Big)$$
 
-![[CV_ResNet_blocks.png]]
+![[CV_ResNet_blocks.png|540]]
 
 ```mermaid
 flowchart LR
@@ -38,7 +38,7 @@ flowchart LR
 
 ==Опр.== **`ResNet`** - семейство сетей для входа $3 \times 224 \times 224$: ствол ($\mathrm{Conv}_{7 \times 7, s=2}(64) \to \mathrm{BN} \to \mathrm{ReLU} \to \mathrm{MaxPool}_{3 \times 3, s=2}$), четыре остаточные стадии с базовыми ширинами $(64, 128, 256, 512)$ (сжатие разрешения шагом $s = 2$ на первом блоке стадий $3$-$5$) и голова `GAP` + линейный слой $C_{\text{last}} \to K$.
 
-![[CV_ResNet_architecture.png]]
+![[CV_ResNet_architecture.png|190]]
 
 ```mermaid
 flowchart LR

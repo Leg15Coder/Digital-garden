@@ -17,7 +17,7 @@
 - **перекрывающийся `MaxPool`:** окно $3 \times 3$ с шагом $s = 2$ после `LRN1`, `LRN2` и `Conv5`;
 - **полносвязная голова (`FC6`-`FC8`):** $9216 \to 4096 \to 4096 \to 1000$ с `Dropout` ($p = 0.5$) после `FC6` и `FC7`.
 
-![[CV_AlexNet_architecture.png]]
+![[CV_AlexNet_architecture.png|560]]
 
 ```mermaid
 flowchart LR
